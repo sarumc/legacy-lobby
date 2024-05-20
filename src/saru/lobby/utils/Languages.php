@@ -1,6 +1,6 @@
 <?php
 
-namespace hoku\lobby\utils;
+namespace saru\lobby\utils;
 
 use pocketmine\utils\TextFormat;
 

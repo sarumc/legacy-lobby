@@ -1,11 +1,11 @@
 name: Lobby
-main: hoku\lobby\Lobby
+main: saru\lobby\Lobby
 
 version: 0.1
 api: [4.0.0]
 authors:
   - Mitsuaki
-  - Nathan45
+  - nathapasdutout
 
 depend:
   - Core

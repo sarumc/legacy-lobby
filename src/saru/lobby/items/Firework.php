@@ -2,32 +2,31 @@
 
 declare(strict_types=1);
 
-namespace hoku\lobby\items;
-use hoku\core\HPlayer;
+namespace saru\lobby\items;
 use pocketmine\block\Block;
 use pocketmine\entity\Location;
 use pocketmine\item\Item;
 use pocketmine\item\ItemIdentifier;
-use pocketmine\item\ItemIds;
 use pocketmine\item\ItemUseResult;
 use pocketmine\math\Vector3;
 use pocketmine\network\mcpe\protocol\types\CacheableNbt;
 use pocketmine\player\Player;
-use hoku\lobby\entities\FireworkEntity;
+use saru\lobby\entities\FireworkEntity;
+use saru\lobby\LPlayer;
 
 class Firework extends Item{
 
     public function __construct(){
-        parent::__construct(new ItemIdentifier(ItemIds::FIREWORKS, 0), "Firework Rocket");
+        parent::__construct(new ItemIdentifier(/*ItemTypeIds::FIREWORKS Pareil que les elytra j'ai pas trouvé */), "Firework Rocket");
     }
 
-    public function onClickAir(Player $player, Vector3 $directionVector): ItemUseResult{
+    public function onClickAir(Player $player, Vector3 $directionVector, array &$returnedItems): ItemUseResult{
         $this->checkElytra($player);
-        return parent::onClickAir($player, $directionVector);
+        return parent::onClickAir($player, $directionVector, $returnedItems);
     }
 
     public function onInteractBlock(Player $player, Block $blockReplace, Block $blockClicked, int $face, Vector3 $clickVector) : ItemUseResult {
-        if(!$this->checkElytra($player) && $player instanceof HPlayer) {
+        if(!$this->checkElytra($player) && $player instanceof LPlayer) {
             $location = Location::fromObject($blockReplace->getPosition()->add(0.5, 0, 0.5), $blockClicked->getPosition()->getWorld());
             $entity = new FireworkEntity($location, $player);
 

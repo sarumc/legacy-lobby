@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace hoku\lobby\items\custom;
+namespace saru\lobby\items\custom;
 
-use hoku\core\api\form\types\SimpleForm;
-use hoku\core\HPlayer;
+use saru\core\api\form\types\SimpleForm;
+use saru\lobby\LPlayer;
 use pocketmine\item\Compass;
 use pocketmine\item\ItemIdentifier;
-use pocketmine\item\ItemIds;
+use pocketmine\item\ItemTypeIds;
 use pocketmine\item\ItemUseResult;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
@@ -17,13 +17,13 @@ use pocketmine\utils\TextFormat;
 class GameSelector extends Compass {
 
     public function __construct() {
-        parent::__construct(new ItemIdentifier(ItemIds::COMPASS, 0), "Compass");
+        parent::__construct(new ItemIdentifier(ItemTypeIds::COMPASS), "Compass");
     }
 
-    public function onClickAir(Player $player, Vector3 $directionVector): ItemUseResult {
-        if($player instanceof HPlayer) {
+    public function onClickAir(Player $player, Vector3 $directionVector, array &$returnedItems): ItemUseResult {
+        if($player instanceof LPlayer) {
             $form = new SimpleForm(
-                function(HPlayer $player, $data) {
+                function(LPlayer $player, $data) {
                     if(isset($data)) {
                         switch($data) {
                             case 0:
@@ -51,12 +51,12 @@ class GameSelector extends Compass {
             $form->sendToPlayer($player);
         }
 
-        return parent::onClickAir($player, $directionVector);
+        return parent::onClickAir($player, $directionVector, $returnedItems);
     }
 
-    private function sendMMORPGUI(HPlayer $player) : void {
+    private function sendMMORPGUI(LPlayer $player) : void {
         $form = new SimpleForm(
-            function(HPlayer $player, $data) {
+            function(LPlayer $player, $data) {
                 if($data === null) {
                 } else {
                     switch($data) {

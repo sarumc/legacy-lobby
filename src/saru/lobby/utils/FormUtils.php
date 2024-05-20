@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace hoku\lobby\utils;
+namespace saru\lobby\utils;
 
-use hoku\core\api\form\types\SimpleForm;
-use hoku\core\HPlayer;
-use hoku\core\utils\interfaces\Constants;
-use hoku\uhc\utils\FormsManager;
+use saru\core\api\form\types\SimpleForm;
+use saru\core\HPlayer;
+use saru\core\utils\interfaces\Constants;
+use saru\uhc\utils\FormsManager;
 use pocketmine\utils\TextFormat;
 
 final class FormUtils implements Constants {

@@ -1,8 +1,8 @@
 <?php
 
-namespace hoku\lobby;
+namespace saru\lobby;
 
-use hoku\core\HPlayer;
+use hoku\core\SPlayer;
 use hoku\core\translation\English;
 use hoku\core\translation\French;
 use hoku\core\translation\Language;
@@ -13,7 +13,7 @@ use hoku\lobby\items\custom\Show;
 use hoku\lobby\utils\Languages;
 use pocketmine\item\VanillaItems;
 
-class LPlayer extends HPlayer implements Languages {
+class LPlayer extends SPlayer implements Languages {
 
     public function getLangClass() : Language {
         switch ($this->getLang()) {

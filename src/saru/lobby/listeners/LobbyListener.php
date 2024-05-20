@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace hoku\lobby\listeners;
+namespace saru\lobby\listeners;
 
-use hoku\core\api\module\ScoreBoard;
-use hoku\core\events\misc\UpdateScoreBoardEvent;
-use hoku\core\HPlayer;
-use hoku\core\utils\interfaces\Constants;
-use hoku\lobby\items\Elytra;
+use saru\core\api\module\ScoreBoard;
+use saru\core\events\misc\UpdateScoreBoardEvent;
+use saru\core\utils\interfaces\Constants;
+use saru\lobby\items\Elytra;
+use saru\lobby\LPlayer;
 use pocketmine\entity\Location;
 use pocketmine\entity\projectile\EnderPearl;
 use pocketmine\event\block\BlockBreakEvent;
@@ -37,9 +37,9 @@ class LobbyListener implements Listener, Constants {
 
     public function onJoin(PlayerJoinEvent $event) : void {
         $player = $event->getPlayer();
-        $name = $player instanceof HPlayer ? $player->getDisplayName() : $player->getName();
+        $name = $player instanceof LPlayer ? $player->getDisplayName() : $player->getName();
 
-        if($player instanceof HPlayer) {
+        if($player instanceof LPlayer) {
             $player->sendLobbyInventory();
 
             if($player->isVipNoStaff()) {
@@ -59,7 +59,7 @@ class LobbyListener implements Listener, Constants {
 
     public function onQuit(PlayerQuitEvent $event) : void {
         $player = $event->getPlayer();
-        if($player instanceof HPlayer) {
+        if($player instanceof LPlayer) {
             (new UpdateScoreBoardEvent($player))->call();
         }
     }
@@ -67,7 +67,7 @@ class LobbyListener implements Listener, Constants {
     public function onRespawn(PlayerRespawnEvent $event) : void {
         $player = $event->getPlayer();
 
-        if($player instanceof HPlayer) {
+        if($player instanceof LPlayer) {
             $player->sendLobbyInventory();
             $player->sendToDefaultWorld();
         }
@@ -77,7 +77,7 @@ class LobbyListener implements Listener, Constants {
         $projectile = $event->getEntity();
         $entity = $projectile->getOwningEntity();
 
-        if($entity instanceof HPlayer) {
+        if($entity instanceof LPlayer) {
             if($projectile instanceof EnderPearl) {
                 //First args of Location::fromObject() func need to be rework on (the pearl is show in the head of the player instead of his ass)
                 $pearl = new EnderPearl(Location::fromObject($entity->getEyePos(), $entity->getWorld(), $entity->getLocation()->getYaw(), $entity->getLocation()->getPitch()), $entity);
@@ -89,7 +89,7 @@ class LobbyListener implements Listener, Constants {
                 $pk->link = new EntityLink($pearl->getId(), $entity->getId(), EntityLink::TYPE_RIDER, true, true);
 
                 $entity->getNetworkProperties()->setGenericFlag(EntityMetadataFlags::RIDING, true);
-                Server::getInstance()->broadcastPackets(Server::getInstance()->getOnlinePlayers(), [$pk]);
+                //Server::getInstance()->broadcastPackets(Server::getInstance()->getOnlinePlayers(), [$pk]);
 
                 var_dump($entity);
                 $projectile->setOwningEntity($entity);
@@ -103,9 +103,9 @@ class LobbyListener implements Listener, Constants {
         $projectile = $event->getEntity();
         $entity = $projectile->getOwningEntity();
 
-        var_dump($entity instanceof HPlayer);
+        var_dump($entity instanceof LPlayer);
         var_dump($entity);
-        if($projectile instanceof EnderPearl && $entity instanceof HPlayer) {
+        if($projectile instanceof EnderPearl && $entity instanceof LPlayer) {
             $entity->sendLobbyInventory();
         }
     }
@@ -117,7 +117,7 @@ class LobbyListener implements Listener, Constants {
 
     public function onEntityDamage(EntityDamageEvent $event) : void {
         $player = $event->getEntity();
-        if($player instanceof HPlayer) {
+        if($player instanceof LPlayer) {
             if($event instanceof EntityDamageByEntityEvent) $event->cancel();
 
             switch($event->getCause()) {
@@ -136,7 +136,7 @@ class LobbyListener implements Listener, Constants {
 
     public function onDeath(PlayerDeathEvent $event) : void {
         $player = $event->getPlayer();
-        if($player instanceof HPlayer) {
+        if($player instanceof LPlayer) {
             $player->sendLobbyInventory();
             $player->sendToDefaultWorld();
         }

@@ -2,24 +2,20 @@
 
 declare(strict_types=1);
 
-namespace hoku\lobby;
+namespace saru\lobby;
 
-use hoku\core\utils\interfaces\Constants;
-use hoku\lobby\items\custom\Cosmetics;
-use hoku\lobby\items\custom\Hide;
-use hoku\lobby\items\custom\Settings;
-use hoku\lobby\items\custom\Show;
-use hoku\lobby\items\Elytra;
-use hoku\lobby\items\Firework;
-use hoku\lobby\items\custom\GameSelector;
-use hoku\lobby\listeners\LobbyListener;
+use saru\core\utils\interfaces\Constants;
+use saru\lobby\items\custom\Cosmetics;
+use saru\lobby\items\custom\Hide;
+use saru\lobby\items\custom\Settings;
+use saru\lobby\items\custom\Show;
+use saru\lobby\items\Elytra;
+use saru\lobby\items\Firework;
+use saru\lobby\items\custom\GameSelector;
+use saru\lobby\listeners\LobbyListener;
 use pocketmine\data\bedrock\EntityLegacyIds;
 use pocketmine\entity\EntityDataHelper;
 use pocketmine\entity\EntityFactory;
-use pocketmine\item\Item;
-use pocketmine\item\ItemFactory;
-use pocketmine\item\ItemIdentifier;
-use pocketmine\item\ItemIds;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\plugin\PluginBase;
 use hoku\lobby\entities\FireworkEntity;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace hoku\lobby\entities;
+namespace saru\lobby\entities;
 
 use pocketmine\entity\Entity;
 use pocketmine\entity\EntitySizeInfo;
@@ -14,6 +14,7 @@ use pocketmine\network\mcpe\protocol\types\ActorEvent;
 use pocketmine\network\mcpe\protocol\types\entity\EntityIds;
 use pocketmine\Server;
 
+//ToDo
 class FireworkEntity extends Projectile {
 
     const NETWORK_ID = EntityIds::FIREWORKS_ROCKET;
