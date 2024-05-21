@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace saru\lobby\utils;
 
+use saru\core\api\form\types\CustomForm;
 use saru\core\api\form\types\SimpleForm;
-use saru\core\HPlayer;
+use saru\core\SPlayer;
 use saru\core\utils\interfaces\Constants;
-use saru\uhc\utils\FormsManager;
 use pocketmine\utils\TextFormat;
 
 final class FormUtils implements Constants {
 
-    public function sendGameUI(HPlayer $player) : void {
+    public function sendGameUI(SPlayer $player) : void {
         $form = new SimpleForm(
-            function(HPlayer $player, $data) {
+            function(SPlayer $player, $data) {
                 if($data === null) {
                 } else {
                     switch($data) {
@@ -23,7 +23,7 @@ final class FormUtils implements Constants {
                         break;
 
                         case 1:
-                            FormsManager::getInstance()->sendForm($player, FormsManager::MENU);
+                            //TODO
                         break;
 
                         case 2:
@@ -36,14 +36,26 @@ final class FormUtils implements Constants {
         $form->setTitle(TextFormat::AQUA . "- " . TextFormat::WHITE . "Server(s)" . TextFormat::AQUA . " -");
         $form->setContent(TextFormat::GRAY . "Choose your server");
         $form->addButton(TextFormat::YELLOW . "SkyDefender", 0, "textures/items/diamond_sword");
-        $form->addButton(TextFormat::BLUE . "UHC", 0, "textures/items/diamond_pickaxe");
+        $form->addButton(TextFormat::BLUE . "UHC", 0, "textures/items/apple");
         $form->addButton(TextFormat::GREEN . "....", 0, "textures/items/nether_star");
-        $form->sendToPlayer($player);
+        $player->sendForm($form);
     }
 
-    private function sendMMORPGUI(HPlayer $player) : void {
+    public function sendSettingsUI(SPlayer $player) : void {
+        $form = new CustomForm(
+            function (SPlayer $player, $data) {
+
+            }
+            );
+
+        $form->setTitle($player->translateMessage("SETTINGS_TITLE_UI"));
+        //je me souviens plus comment on met des boutons "binaires" (en mode tu coches ou décoches
+        $player->sendForm($form);
+    }
+
+    private function sendMMORPGUI(SPlayer $player) : void {
         $form = new SimpleForm(
-            function(HPlayer $player, $data) {
+            function(SPlayer $player, $data) {
                 if($data === null) {
                 } else {
                     switch($data) {

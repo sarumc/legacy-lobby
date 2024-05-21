@@ -50,7 +50,7 @@ class FireworkEntity extends Projectile {
                 $pk->actorRuntimeId = $this->id;
                 $pk->eventId = ActorEvent::FIREWORK_PARTICLES;
                 $pk->eventData = 0;
-                Server::getInstance()->broadcastPackets($this->getViewers(), [$pk]);
+                //Server::getInstance()->broadcastPackets($this->getViewers(), [$pk]);
                 $this->flagForDespawn();
             }
         }

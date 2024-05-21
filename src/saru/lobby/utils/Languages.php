@@ -7,6 +7,9 @@ use pocketmine\utils\TextFormat;
 interface Languages {
 
     const FRENCH = [
+        "WELCOME_TOAST_TITLE" => "Bienvenue sur Saru MC !",
+        "WELCOME_TOAST_MESSAGE" => "Faîtes /rules pour prendre connaissance de notre règlement.",
+
         // UI //
 
         //Cosmetics
@@ -31,6 +34,9 @@ interface Languages {
     ];
 
     const ENGLISH = [
+        "WELCOME_TOAST_TITLE" => "Welcome on our network !",
+        "WELCOME_TOAST_MESSAGE" => "Type /rules before doing any actions on this server",
+
         // UI //
 
         //Cosmetics

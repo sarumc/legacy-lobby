@@ -50,7 +50,7 @@ class LobbyListener implements Listener, Constants {
 
             $player->setGamemode(GameMode::ADVENTURE());
             $player->sendTitle($player->translateMessage("JOIN_LOBBY_TITLE"), $player->translateMessage("JOIN_LOBBY_SUBTITLE", [$name]));
-            $player->sendToastPacket("Welcome on our network...", "Type /rules before doing any actions on this server");
+            $player->sendToastPacket($player->translateMessage("WELCOME_TOAST_TITLE"), $player->translateMessage("WELCOME_TOAST_MESSAGE"));
 
             (new UpdateScoreBoardEvent($player))->call();
             $player->sendToDefaultWorld();
@@ -129,6 +129,7 @@ class LobbyListener implements Listener, Constants {
 
                 case EntityDamageEvent::CAUSE_VOID:
                     $player->sendToDefaultWorld();
+                    $event->cancel();
                 break;
             }
         }

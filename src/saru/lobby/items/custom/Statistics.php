@@ -2,7 +2,6 @@
 
 namespace saru\lobby\items\custom;
 
-use saru\core\api\form\types\SimpleForm;
 use saru\lobby\LPlayer;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\item\Item;
