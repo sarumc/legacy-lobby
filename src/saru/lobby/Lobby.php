@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace saru\lobby;
 
+use pocketmine\utils\SingletonTrait;
 use saru\lobby\listeners\LobbyListener;
 use pocketmine\entity\EntityDataHelper;
 use pocketmine\entity\EntityFactory;
@@ -11,12 +12,15 @@ use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\plugin\PluginBase;
 use saru\lobby\entities\FireworkEntity;
 use pocketmine\world\World;
+use saru\lobby\player\PlayerSessionManager;
 
 final class Lobby extends PluginBase {
-    private static self $lobby_instance;
+    use SingletonTrait;
+
+    private PlayerSessionManager $sessionManager;
 
     protected function onEnable() : void {
-        self::$lobby_instance = $this;
+        $this->sessionManager = new PlayerSessionManager($this);
 
         $this->getServer()->getPluginManager()->registerEvents(new LobbyListener(), $this);
         $this->getServer()->getWorldManager()->getDefaultWorld()->stopTime();
@@ -32,7 +36,7 @@ final class Lobby extends PluginBase {
         }
     }
 
-    public static function getInstance() : self {
-        return self::$lobby_instance;
+    public function getSessionManager() : PlayerSessionManager{
+        return $this->sessionManager;
     }
 }

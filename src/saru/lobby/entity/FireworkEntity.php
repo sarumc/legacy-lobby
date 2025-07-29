@@ -14,7 +14,6 @@ use pocketmine\network\mcpe\protocol\types\ActorEvent;
 use pocketmine\network\mcpe\protocol\types\entity\EntityIds;
 use pocketmine\Server;
 
-//ToDo
 class FireworkEntity extends Projectile {
 
     const NETWORK_ID = EntityIds::FIREWORKS_ROCKET;
@@ -43,14 +42,14 @@ class FireworkEntity extends Projectile {
                 $this->motion->y += 0.05;
             }
 
-            //TODo : Horizontal Firework
+            // ToDo : Horizontal Firework
         } else {
             if(!$this->isClosed() && !$this->isFlaggedForDespawn()){
                 $pk = new ActorEventPacket();
                 $pk->actorRuntimeId = $this->id;
                 $pk->eventId = ActorEvent::FIREWORK_PARTICLES;
                 $pk->eventData = 0;
-                //Server::getInstance()->broadcastPackets($this->getViewers(), [$pk]);
+                // Server::getInstance()->broadcastPackets($this->getViewers(), [$pk]);
                 $this->flagForDespawn();
             }
         }
@@ -67,5 +66,15 @@ class FireworkEntity extends Projectile {
 
     public static function canRegister() : bool {
         return true;
+    }
+
+    protected function getInitialDragMultiplier(): float
+    {
+        // TODO: Implement getInitialDragMultiplier() method.
+    }
+
+    protected function getInitialGravity(): float
+    {
+        // TODO: Implement getInitialGravity() method.
     }
 }

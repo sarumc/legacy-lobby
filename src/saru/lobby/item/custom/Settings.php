@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace saru\lobby\items\custom;
 
-use saru\core\utils\Utils;
-use saru\lobby\LPlayer;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\item\Item;
 use pocketmine\item\ItemIdentifier;
 use pocketmine\item\ItemUseResult;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
+use saru\core\utils\Utils;
+use saru\lobby\LPlayer;
 
 class Settings extends Item {
 

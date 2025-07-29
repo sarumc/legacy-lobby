@@ -2,13 +2,13 @@
 
 namespace saru\lobby\items\custom;
 
-use saru\lobby\LPlayer;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\item\Item;
 use pocketmine\item\ItemIdentifier;
 use pocketmine\item\ItemUseResult;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
+use saru\lobby\LPlayer;
 
 class Statistics extends Item {
 

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace saru\lobby\items\custom;
 
-use saru\core\utils\FormManager;
-use saru\lobby\LPlayer;
 use pocketmine\item\Item;
 use pocketmine\item\ItemIdentifier;
 use pocketmine\item\ItemTypeIds;
 use pocketmine\item\ItemUseResult;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
+use saru\core\utils\FormManager;
+use saru\lobby\LPlayer;
 
 class Cosmetics extends Item {
 

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace saru\lobby\utils;
+namespace saru\lobby;
 
+use pocketmine\utils\TextFormat;
 use saru\core\api\form\types\CustomForm;
 use saru\core\api\form\types\SimpleForm;
 use saru\core\SPlayer;
 use saru\core\utils\interfaces\Constants;
-use pocketmine\utils\TextFormat;
 
 final class FormUtils implements Constants {
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace saru\lobby\items\custom;
 
-use saru\lobby\LPlayer;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\item\Item;
 use pocketmine\item\ItemIdentifier;
@@ -12,6 +11,7 @@ use pocketmine\item\ItemUseResult;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
 use pocketmine\Server;
+use saru\lobby\LPlayer;
 
 class Show extends Item {
 

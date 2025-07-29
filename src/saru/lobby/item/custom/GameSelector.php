@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace saru\lobby\items\custom;
 
-use saru\core\api\form\types\SimpleForm;
-use saru\lobby\LPlayer;
 use pocketmine\item\Compass;
 use pocketmine\item\ItemIdentifier;
 use pocketmine\item\ItemTypeIds;
@@ -13,6 +11,8 @@ use pocketmine\item\ItemUseResult;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
 use pocketmine\utils\TextFormat;
+use saru\core\api\form\types\SimpleForm;
+use saru\lobby\LPlayer;
 
 class GameSelector extends Compass {
 
