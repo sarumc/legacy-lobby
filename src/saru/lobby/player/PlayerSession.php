@@ -1,53 +1,64 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace saru\lobby\player;
 
 use pocketmine\item\VanillaItems;
-use pocketmine\Server;
-use pocketmine\utils\TextFormat;
-use saru\core\Core;
-use saru\core\network\Network;
 use saru\core\player\CustomPlayer;
-use saru\lobby\items\custom\Cosmetics;
-use saru\lobby\items\custom\GameSelector;
-use saru\lobby\items\custom\Settings;
-use saru\lobby\items\custom\Show;
+use saru\core\translation\TranslationManager;
+use saru\lobby\item\custom\Cosmetics;
+use saru\lobby\item\custom\GameSelector;
+use saru\lobby\item\custom\Settings;
+use saru\lobby\item\custom\Show;
 use saru\lobby\utils\LobbyScoreboard;
 
 final class PlayerSession {
 
-    public CustomPlayer $player;
+	public CustomPlayer $player;
 
-    public function __construct(CustomPlayer $player) {
-        $this->player = $player;
-    }
+	public function __construct(CustomPlayer $player) {
+		$this->player = $player;
+	}
 
-    public function getPlayer() : CustomPlayer {
-        return $this->player;
-    }
+	public function getPlayer() : CustomPlayer {
+		return $this->player;
+	}
 
-    public function sendLobbyInventory() : void {
-        $this->player->getInventory()->clearAll();
-        $this->player->getArmorInventory()->clearAll();
+	public function sendLobbyInventory() : void {
+		$player = $this->player;
+		$player->getInventory()->clearAll();
+		$player->getArmorInventory()->clearAll();
 
-        // $lang = Core::getInstance()->translations[$this->player->getLang()];
-        $this->player->getInventory()->setContents([
-            (new GameSelector())->setCustomName("NAVIGATOR_ITEM"),
-            (new Cosmetics())->setCustomName("COSMETICS_ITEM"),
+		$lang = $player->getLang() ?? 'en';
 
-            4 => (new Settings())->setCustomName("SETTINGS_ITEM"),
+		$gameSelector = new GameSelector();
+		$gameSelector->setCustomName(TranslationManager::translate('NAVIGATOR_ITEM', $lang));
 
-            7 => (new Show())->setCustomName("HIDE_ITEM"),
-            8 => VanillaItems::ENDER_PEARL()->setCustomName("ENDER_BUFF_ITEM"),
-        ]);
-    }
+		$cosmetics = new Cosmetics();
+		$cosmetics->setCustomName(TranslationManager::translate('COSMETICS_ITEM', $lang));
 
-    public function sendScoreboardLobby(): void {
-        $player = $this->getPlayer();
-        $scoreboard = new LobbyScoreboard($player);
-        $player->setScoreboard($scoreboard);
-        $scoreboard->update();
-    }
+		$settings = new Settings();
+		$settings->setCustomName(TranslationManager::translate('SETTINGS_ITEM', $lang));
+
+		$hide = new Show();
+		$hide->setCustomName(TranslationManager::translate('HIDE_ITEM', $lang));
+
+		$enderPearl = VanillaItems::ENDER_PEARL();
+		$enderPearl->setCustomName(TranslationManager::translate('ENDER_BUFF_ITEM', $lang));
+
+		$player->getInventory()->setContents([
+			0 => $gameSelector,
+			1 => $cosmetics,
+			4 => $settings,
+			7 => $hide,
+			8 => $enderPearl,
+		]);
+	}
+
+	public function sendScoreboardLobby() : void {
+		$scoreboard = new LobbyScoreboard($this->player);
+		$this->player->setScoreboard($scoreboard);
+		$scoreboard->update();
+	}
 }

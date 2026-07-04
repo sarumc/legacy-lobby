@@ -1,11 +1,6 @@
 name: Lobby
 main: saru\lobby\Lobby
-
-version: 0.1
-api: [4.0.0]
-authors:
-  - Mitsuaki
-  - nathapasdutout
-
+version: 0.1.0
+api: [5.0.0]
 depend:
   - Core
