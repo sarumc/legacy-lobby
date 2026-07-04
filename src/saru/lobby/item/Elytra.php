@@ -6,9 +6,10 @@ namespace saru\lobby\item;
 
 use pocketmine\item\Armor;
 
-class Elytra extends Armor {
-
-	public function getMaxStackSize() : int {
-		return 1;
-	}
+class Elytra extends Armor
+{
+    public function getMaxStackSize(): int
+    {
+        return 1;
+    }
 }
