@@ -2,189 +2,216 @@
 
 declare(strict_types=1);
 
-namespace saru\lobby\listeners;
+namespace saru\lobby;
 
-use hoku\core\events\misc\ScoreboardUpdateEvent;
-use pocketmine\entity\Location;
+use pocketmine\block\BlockTypeIds;
 use pocketmine\event\block\BlockBreakEvent;
+use pocketmine\event\block\BlockBurnEvent;
 use pocketmine\event\block\BlockPlaceEvent;
+use pocketmine\event\block\BlockSpreadEvent;
+use pocketmine\event\entity\EntityDamageByChildEntityEvent;
 use pocketmine\event\entity\EntityDamageByEntityEvent;
 use pocketmine\event\entity\EntityDamageEvent;
+use pocketmine\event\entity\EntityExplodeEvent;
 use pocketmine\event\entity\ProjectileHitEvent;
 use pocketmine\event\entity\ProjectileLaunchEvent;
 use pocketmine\event\inventory\InventoryTransactionEvent;
 use pocketmine\event\Listener;
+use pocketmine\event\player\PlayerBucketEmptyEvent;
+use pocketmine\event\player\PlayerBucketFillEvent;
 use pocketmine\event\player\PlayerDeathEvent;
 use pocketmine\event\player\PlayerDropItemEvent;
 use pocketmine\event\player\PlayerExhaustEvent;
+use pocketmine\event\player\PlayerInteractEvent;
+use pocketmine\event\player\PlayerItemUseEvent;
 use pocketmine\event\player\PlayerJoinEvent;
 use pocketmine\event\player\PlayerMoveEvent;
 use pocketmine\event\player\PlayerQuitEvent;
 use pocketmine\event\player\PlayerRespawnEvent;
 use pocketmine\item\EnderPearl;
-use pocketmine\network\mcpe\protocol\SetActorLinkPacket;
-use pocketmine\network\mcpe\protocol\types\entity\EntityLink;
-use pocketmine\network\mcpe\protocol\types\entity\EntityMetadataFlags;
+use pocketmine\network\mcpe\protocol\PlaySoundPacket;
 use pocketmine\player\GameMode;
-use pocketmine\player\Player;
 use pocketmine\Server;
 use pocketmine\utils\TextFormat;
+use saru\core\events\ScoreboardUpdateEvent;
 use saru\core\player\CustomPlayer;
-use saru\lobby\items\Elytra;
-use saru\lobby\Lobby;
+use saru\lobby\item\Elytra;
 use saru\lobby\player\PlayerSession;
+use saru\lobby\utils\LobbyScoreboard;
 
-class LobbyListener implements Listener {
+final class LobbyListener implements Listener {
 
-    private function getSession(CustomPlayer $player): ?PlayerSession {
-        Lobby::getInstance()->getSessionManager()->setSession($player);
-        Lobby::getInstance()->getLogger()->info(TextFormat::YELLOW . "Horus is watching {$player->getName()}");
+	public function onJoin(PlayerJoinEvent $event) : void {
+		$player = $event->getPlayer();
+		if (!$player instanceof CustomPlayer) return;
 
-        $session = Lobby::getInstance()->getSessionManager()->getSession($player);
-        if (is_null($session)) return null;
+		if ($player->getRank()->isVip()) {
+			Server::getInstance()->broadcastMessage(
+				TextFormat::AQUA . '[' . TextFormat::GREEN . '+' . TextFormat::AQUA . '] ' .
+				TextFormat::GREEN . $player->getName()
+			);
+		}
 
-        return $session;
-    }
+		$player->setGamemode(GameMode::ADVENTURE);
+		$player->teleport(Server::getInstance()->getWorldManager()->getDefaultWorld()->getSafeSpawn());
+		$player->getHungerManager()->setEnabled(false);
+		$player->setHealth($player->getMaxHealth());
 
-    public function onJoin(PlayerJoinEvent $event) : void {
-        $player = $event->getPlayer();
-        if (!$player instanceof CustomPlayer) return;
+		$session = $this->session($player);
+		$session->sendLobbyInventory();
+		$session->sendScoreboardLobby();
+	}
 
-        if($player->getRank()->isVip()) {
-            Server::getInstance()->broadcastMessage(TextFormat::AQUA . "[" . TextFormat::GREEN . "+" . TextFormat::AQUA . "] " . TextFormat::GREEN . $player->getName());
-        }
+	public function onQuit(PlayerQuitEvent $event) : void {
+		$event->setQuitMessage('');
+	}
 
-        $session = $this->getSession($player);
-        $session->sendLobbyInventory();
+	public function onRespawn(PlayerRespawnEvent $event) : void {
+		$player = $event->getPlayer();
+		if (!$player instanceof CustomPlayer) return;
 
-        $player->setGamemode(GameMode::ADVENTURE());
-        $player->sendTitle("JOIN_LOBBY_TITLE", "JOIN_LOBBY_SUBTITLE");
-        $player->sendToastNotification("WELCOME_TOAST_TITLE", "WELCOME_TOAST_MESSAGE");
+		$player->teleport(Server::getInstance()->getWorldManager()->getDefaultWorld()->getSafeSpawn());
+		$this->session($player)->sendLobbyInventory();
+	}
 
-        (new ScoreboardUpdateEvent($player))->call();
-        $player->sendToDefaultWorld();
-    }
+	public function onExhaust(PlayerExhaustEvent $event) : void {
+		$event->cancel();
+	}
 
-    public function onQuit(PlayerQuitEvent $event) : void {
-        $player = $event->getPlayer();
-        if($player instanceof CustomPlayer) {
-            (new ScoreboardUpdateEvent($player))->call();
-        }
-    }
+	public function onEntityDamage(EntityDamageEvent $event) : void {
+		$player = $event->getEntity();
+		if (!$player instanceof CustomPlayer) return;
 
-    public function onRespawn(PlayerRespawnEvent $event) : void {
-        $player = $event->getPlayer();
-        if (!$player instanceof CustomPlayer) return;
+		if ($event instanceof EntityDamageByEntityEvent) {
+			$event->cancel();
+			return;
+		}
 
-        $session = $this->getSession($player);
-        $player->sendToDefaultWorld();
-        $session->sendLobbyInventory();
-    }
+		if ($event instanceof EntityDamageByChildEntityEvent) {
+			$event->cancel();
+			return;
+		}
 
-    public function onProjectileLaunch(ProjectileLaunchEvent $event) : void {
-        $projectile = $event->getEntity();
-        $entity = $projectile->getOwningEntity();
+		if ($event->getCause() === EntityDamageEvent::CAUSE_VOID) {
+			$player->teleport(Server::getInstance()->getWorldManager()->getDefaultWorld()->getSafeSpawn());
+			$event->cancel();
+		}
+	}
 
-        if($entity instanceof CustomPlayer) {
-            if($projectile instanceof EnderPearl) {
-                //First args of Location::fromObject() func need to be rework on (the pearl is show in the head of the player instead of his ass)
-                $pearl = new EnderPearl(Location::fromObject($entity->getEyePos(), $entity->getWorld(), $entity->getLocation()->getYaw(), $entity->getLocation()->getPitch()), $entity);
-                $pearl->setMotion($entity->getDirectionVector()->multiply(1.5));
-                $pearl->setScale($pearl->getScale() / 1.5);
-                $pearl->spawnToAll();
+	public function onDeath(PlayerDeathEvent $event) : void {
+		$player = $event->getPlayer();
+		if (!$player instanceof CustomPlayer) return;
 
-                $pk = new SetActorLinkPacket();
-                $pk->link = new EntityLink($pearl->getId(), $entity->getId(), EntityLink::TYPE_RIDER, true, true);
+		$player->teleport(Server::getInstance()->getWorldManager()->getDefaultWorld()->getSafeSpawn());
+		$this->session($player)->sendLobbyInventory();
+	}
 
-                $entity->getNetworkProperties()->setGenericFlag(EntityMetadataFlags::RIDING, true);
-                //Server::getInstance()->broadcastPackets(Server::getInstance()->getOnlinePlayers(), [$pk]);
+	public function onMove(PlayerMoveEvent $event) : void {
+		$player = $event->getPlayer();
+		if (!$player instanceof CustomPlayer) return;
 
-                var_dump($entity);
-                $projectile->setOwningEntity($entity);
-                $entity->getInventory()->clearAll();
-                $event->cancel();
-            }
-        }
-    }
+		$chestPlate = $player->getArmorInventory()->getChestplate();
+		if ($chestPlate instanceof Elytra && $player->isGliding()) {
+			if (Server::getInstance()->getTick() % 20 === 0) {
+				$chestPlate->applyDamage(1);
+				$player->getArmorInventory()->setChestplate($chestPlate);
+			}
+		}
+	}
 
-    public function onProjectileHit(ProjectileHitEvent $event) : void {
-        $projectile = $event->getEntity();
-        $entity = $projectile->getOwningEntity();
+	// Lobby items
 
-        if($projectile instanceof EnderPearl && $entity instanceof CustomPlayer) {
-            $session = $this->getSession($entity);
-            $session->sendLobbyInventory();
-        }
-    }
+	public function onInteract(PlayerInteractEvent $event) : void {
+		$player = $event->getPlayer();
+		if (!$player instanceof CustomPlayer) return;
 
-    public function onExhaust(PlayerExhaustEvent $event) : void {
-        $event->getEntity()->setHealth(20);
-        $event->cancel();
-    }
+		// Only trigger on right-click air — block clicks handled by PMMP naturally
+		if ($event->getAction() === PlayerInteractEvent::RIGHT_CLICK_AIR) {
+			$item = $event->getItem();
+			$item->onClickAir($player, $event->getTouchVector(), []);
+		}
+	}
 
-    public function onEntityDamage(EntityDamageEvent $event) : void {
-        $player = $event->getEntity();
-        if($player instanceof CustomPlayer) {
-            if($event instanceof EntityDamageByEntityEvent) $event->cancel();
+	// Spawn protection
 
-            switch($event->getCause()) {
-                case EntityDamageEvent::CAUSE_FALL:
-                case EntityDamageEvent::CAUSE_DROWNING:
-                case EntityDamageEvent::CAUSE_ENTITY_ATTACK:
-                    $event->cancel();
-                break;
+	public function onBreak(BlockBreakEvent $event) : void {
+		$event->cancel();
+	}
 
-                case EntityDamageEvent::CAUSE_VOID:
-                    $player->sendToDefaultWorld();
-                    $event->cancel();
-                break;
-            }
-        }
-    }
+	public function onPlace(BlockPlaceEvent $event) : void {
+		$event->cancel();
+	}
 
-    public function onDeath(PlayerDeathEvent $event) : void {
-        $player = $event->getPlayer();
-        if (!$player instanceof CustomPlayer) return;
+	public function onDrop(PlayerDropItemEvent $event) : void {
+		$event->cancel();
+	}
 
-        $session = $this->getSession($player);
-        $player->sendToDefaultWorld();
-        $session->sendLobbyInventory();
-    }
+	public function onTransaction(InventoryTransactionEvent $event) : void {
+		$event->cancel();
+	}
 
-    public function onMove(PlayerMoveEvent $event) : void {
-        $player = $event->getPlayer();
-        $chestPlate = $player->getArmorInventory()->getChestplate();
+	public function onBucketEmpty(PlayerBucketEmptyEvent $event) : void {
+		$event->cancel();
+	}
 
-        if($chestPlate instanceof Elytra && $player->isGliding()) {
-            if(Server::getInstance()->getTick() % 20 == 0) {
-                $chestPlate->applyDamage(1);
-                $player->getArmorInventory()->setChestplate($chestPlate);
-            }
+	public function onBucketFill(PlayerBucketFillEvent $event) : void {
+		$event->cancel();
+	}
 
-            if($player->getLocation()->pitch >= -40 && $player->getLocation()->pitch <= 30) {
-                $player->resetFallDistance();
-            }
-        }
-    }
+	public function onBlockBurn(BlockBurnEvent $event) : void {
+		$event->cancel();
+	}
 
-    public function onDrop(PlayerDropItemEvent $event) : void {
-        $event->cancel();
-    }
+	public function onBlockSpread(BlockSpreadEvent $event) : void {
+		$event->cancel();
+	}
 
-    public function onTransaction(InventoryTransactionEvent $event) : void {
-        $event->cancel();
-    }
+	public function onExplode(EntityExplodeEvent $event) : void {
+		$event->cancel();
+	}
 
-    public function onBreak(BlockBreakEvent $event) : void {
-        $event->cancel();
-    }
+	public function onScoreboardUpdate(ScoreboardUpdateEvent $event) : void {
+		$scoreboard = new LobbyScoreboard($event->player);
+		$event->player->setScoreboard($scoreboard);
+		$scoreboard->update();
+	}
 
-    public function onPlace(BlockPlaceEvent $event) : void {
-        $event->cancel();
-    }
+	// Ender pearl ride
 
-    public function onScoreboardUpdate(ScoreboardUpdateEvent $event) : void {
-        $player = $event->getPlayer();
-        ScoreBoard::sendScoreboardForGame($event->getPlayer(), ScoreBoard::LOBBY);
-    }
+	public function onProjectileLaunch(ProjectileLaunchEvent $event) : void {
+		$projectile = $event->getEntity();
+		$entity = $projectile->getOwningEntity();
+
+		if (!$entity instanceof CustomPlayer) return;
+		if (!$projectile instanceof EnderPearl) return;
+
+		$event->cancel();
+		$player = $entity;
+
+		$motion = $player->getDirectionVector()->multiply(2.0);
+		$player->setMotion($motion);
+
+		$pk = new PlaySoundPacket();
+		$pk->soundName = 'random.bow';
+		$pk->x = (int) $player->getPosition()->x;
+		$pk->y = (int) $player->getPosition()->y;
+		$pk->z = (int) $player->getPosition()->z;
+		$pk->volume = 1.0;
+		$pk->pitch = 1.5;
+		$player->getNetworkSession()->sendDataPacket($pk);
+	}
+
+	public function onProjectileHit(ProjectileHitEvent $event) : void {
+		$projectile = $event->getEntity();
+		$entity = $projectile->getOwningEntity();
+
+		if ($projectile instanceof EnderPearl && $entity instanceof CustomPlayer) {
+			$this->session($entity)->sendLobbyInventory();
+		}
+	}
+
+	private function session(CustomPlayer $player) : PlayerSession {
+		Lobby::getInstance()->getSessionManager()->setSession($player);
+		return Lobby::getInstance()->getSessionManager()->getSession($player);
+	}
 }

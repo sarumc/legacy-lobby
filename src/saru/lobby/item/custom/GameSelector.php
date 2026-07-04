@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace saru\lobby\items\custom;
+namespace saru\lobby\item\custom;
 
+use Minestrate\Models\ServerState;
 use pocketmine\item\Compass;
 use pocketmine\item\ItemIdentifier;
 use pocketmine\item\ItemTypeIds;
@@ -11,70 +12,69 @@ use pocketmine\item\ItemUseResult;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
 use pocketmine\utils\TextFormat;
-use saru\core\api\form\types\SimpleForm;
-use saru\lobby\LPlayer;
+use saru\core\database\Database;
+use saru\core\player\CustomPlayer;
+use saru\lobby\utils\SimpleLobbyForm;
+use function count;
 
 class GameSelector extends Compass {
 
-    public function __construct() {
-        parent::__construct(new ItemIdentifier(ItemTypeIds::COMPASS), "Compass");
-    }
+	public function __construct() {
+		parent::__construct(new ItemIdentifier(ItemTypeIds::COMPASS), 'Navigator');
+	}
 
-    public function onClickAir(Player $player, Vector3 $directionVector, array &$returnedItems): ItemUseResult {
-        if($player instanceof LPlayer) {
-            $form = new SimpleForm(
-                function(LPlayer $player, $data) {
-                    if(isset($data)) {
-                        switch($data) {
-                            case 0:
-                                $player->sendMessage($player->translateMessage("STILL_IN_DEVELOPMENT"));
-                                break;
+	public function onClickAir(Player $player, Vector3 $directionVector, array &$returnedItems) : ItemUseResult {
+		if (!$player instanceof CustomPlayer) return parent::onClickAir($player, $directionVector, $returnedItems);
 
-                            case 1:
-                                //FormsManager::getInstance()->sendForm($player, FormsManager::MENU);
-                                break;
+		$orchestrator = Database::getOrchestrator();
 
-                            case 2:
-                                $this->sendMMORPGUI($player);
-                                break;
-                        }
-                    }
-                }
-            );
-            $form->setTitle($player->translateMessage("SERVERS_MENU_TITLE"));
-            $form->setContent($player->translateMessage("SERVERS_MENU_DESCRIPTION"));
-            //Edit here
-            $form->addButton(TextFormat::YELLOW . "SkyDefender", 0, "textures/items/diamond_sword");
-            $form->addButton(TextFormat::BLUE . "UHC", 0, "textures/items/diamond_pickaxe");
-            $form->addButton(TextFormat::GREEN . "....", 0, "textures/items/nether_star");
+		$form = new SimpleLobbyForm(function (CustomPlayer $p, $data) use ($orchestrator) : void {
+			if ($data === null) return;
 
-            $form->sendToPlayer($player);
-        }
+			if ($orchestrator === null) {
+				$p->sendErrorMessage('CMD_LOBBY_NO_SERVERS');
+				return;
+			}
 
-        return parent::onClickAir($player, $directionVector, $returnedItems);
-    }
+			try {
+				$list = $orchestrator->listServers();
+				$servers = $list->servers;
+				if (!isset($servers[$data])) return;
 
-    private function sendMMORPGUI(LPlayer $player) : void {
-        $form = new SimpleForm(
-            function(LPlayer $player, $data) {
-                if($data === null) {
-                } else {
-                    switch($data) {
-                        case 0:
-                            $player->sendMessage($player->translateMessage("STILL_IN_DEVELOPMENT"));
-                            break;
+				$server = $servers[$data];
+				$p->sendLocalizedMessage('CMD_LOBBY_TRANSFER_TO', [$server->game]);
+				$p->transfer($server->address, $server->port);
+			} catch (\Throwable) {
+				$p->sendErrorMessage('CMD_LOBBY_NO_SERVERS');
+			}
+		});
 
-                        case 1:
-                            $player->sendMessage($player->translateMessage("STILL_IN_DEVELOPMENT"));
-                            break;
-                    }
-                }
-            }
-        );
-        $form->setTitle(TextFormat::AQUA . "- " . TextFormat::WHITE . "Bushi(s)" . TextFormat::AQUA . " -");
-        $form->setContent(TextFormat::GRAY . "Choose your server");
-        $form->addButton(TextFormat::GRAY . "Bushi MMORPG #EU\n§bOffline");
-        $form->addButton(TextFormat::GRAY . "Bushi MMORPG #NA\n§bOffline");
-        $form->sendToPlayer($player);
-    }
+		$form->setTitle(TextFormat::AQUA . '- ' . TextFormat::WHITE . 'Game Selector' . TextFormat::AQUA . ' -');
+
+		$running = [];
+		if ($orchestrator !== null) {
+			try {
+				$list = $orchestrator->listServers();
+				foreach ($list->servers as $server) {
+					if ($server->state !== ServerState::Stopped) {
+						$running[] = $server;
+					}
+				}
+			} catch (\Throwable) {}
+		}
+
+		if (count($running) === 0) {
+			$form->setContent(TextFormat::GRAY . 'No game servers available.');
+		} else {
+			$form->setContent(TextFormat::GRAY . 'Choose a server:');
+			foreach ($running as $server) {
+				$label = TextFormat::GREEN . $server->game . TextFormat::GRAY .
+					' [' . $server->players . ' players]';
+				$form->addButton($label);
+			}
+		}
+
+		$form->send($player);
+		return parent::onClickAir($player, $directionVector, $returnedItems);
+	}
 }

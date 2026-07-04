@@ -1,0 +1,13 @@
+{
+    "name": "saru-mc/lobby",
+    "description": "Lobby plugin for SaruMC network",
+    "license": "GPL-3.0-or-later",
+    "autoload": {
+        "psr-4": {
+            "saru\\lobby\\": "src/saru/lobby/"
+        }
+    },
+    "require": {
+        "php": ">=8.2"
+    }
+}
