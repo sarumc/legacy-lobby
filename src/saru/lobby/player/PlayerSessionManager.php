@@ -1,18 +1,19 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 
 namespace saru\lobby\player;
 
 use saru\core\player\CustomPlayer;
 use saru\lobby\Lobby;
 
-final class PlayerSessionManager {
-
+final class PlayerSessionManager
+{
     private Lobby $plugin;
     private array $sessions = [];
 
-    public function __construct(Lobby $plugin) {
+    public function __construct(Lobby $plugin)
+    {
         $this->plugin = $plugin;
     }
 
@@ -22,7 +23,8 @@ final class PlayerSessionManager {
      * @param CustomPlayer $player The given player object.
      * @return PlayerSession|null The PlayerSession that corresponding to the given player.
      */
-    public function getSession(CustomPlayer $player) : ?PlayerSession {
+    public function getSession(CustomPlayer $player): ?PlayerSession
+    {
         return $this->sessions[spl_object_hash($player)] ?? null;
     }
 
@@ -32,7 +34,8 @@ final class PlayerSessionManager {
      * @param string $name The given player name.
      * @return PlayerSession|null The PlayerSession that corresponds to the given player name.
      */
-    public function getSessionByName(string $name) : ?PlayerSession {
+    public function getSessionByName(string $name): ?PlayerSession
+    {
         foreach ($this->sessions as $session) {
             if ($session->getPlayer()->getName() === $name) {
                 return $session;
@@ -47,7 +50,8 @@ final class PlayerSessionManager {
      * @param CustomPlayer $player The given player object.
      * @return void NOOP
      */
-    public function setSession(CustomPlayer $player) : void {
+    public function setSession(CustomPlayer $player): void
+    {
         $playerHash = spl_object_hash($player);
 
         if (isset($this->sessions[$playerHash])) {
@@ -63,7 +67,8 @@ final class PlayerSessionManager {
      * @param CustomPlayer $player The given player object.
      * @return void NOOP
      */
-    public function removeSession(CustomPlayer $player) : void {
+    public function removeSession(CustomPlayer $player): void
+    {
         $playerHash = spl_object_hash($player);
 
         if (isset($this->sessions[$playerHash])) {
