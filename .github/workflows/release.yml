@@ -26,6 +26,7 @@ jobs:
         run: |
           ls -la lobby.phar
           test -f lobby.phar || (echo "PHAR missing!" && exit 1)
+          test -s lobby.phar || (echo "PHAR is empty (0 bytes)!" && exit 1)
 
       - name: Generate build info
         run: |
@@ -43,7 +44,7 @@ jobs:
           doxygen doxygen/doxygen.conf
 
       - name: Create Release
-        uses: ncipollo/release-action@v1
+        uses: ncipollo/release-action@95aae1ba969a2d54a67dfe3e237980192d2d91b7
         with:
           artifacts: "${{ github.workspace }}/lobby.phar,${{ github.workspace }}/build_info.json"
           commit: ${{ github.sha }}
