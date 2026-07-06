@@ -1,67 +1,166 @@
 <?php
 
+/*
+ *
+ *  ____            _        _   __  __ _                  __  __ ____
+ * |  _ \ ___   ___| | _____| |_|  \/  (_)_ __   ___      |  \/  |  _ \
+ * | |_) / _ \ / __| |/ / _ \ __| |\/| | | '_ \ / _ \_____| |\/| | |_) |
+ * |  __/ (_) | (__|   <  __/ |_| |  | | | | | |  __/_____| |  | |  __/
+ * |_|   \___/ \___|_|\_\___|\__|_|  |_|_|_| |_|\___|     |_|  |_|_|
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * @author SaruTeam
+ * @link https://github.com/saru-mc/lobby
+ *
+ *
+ */
+
 declare(strict_types=1);
 
-if ($argc < 3) {
-	fwrite(STDERR, "Usage: php make-phar.php <phar_name> <git_hash>\n");
-	exit(1);
+/**
+ * @param string[] $strings
+ *
+ * @return string[]
+ */
+function preg_quote_array(array $strings, string $delim) : array{
+	return array_map(function(string $str) use ($delim) : string{ return preg_quote($str, $delim); }, $strings);
 }
 
-$pharName = $argv[1];
-$gitHash  = $argv[2];
-
-define('PHAR_FILE', __DIR__ . '/../' . $pharName . '.phar');
-const PLUGIN_FILE   = __DIR__ . '/../plugin.yml';
-const SRC_DIR       = __DIR__ . '/../src';
-const RESOURCES_DIR = __DIR__ . '/../resources';
-const COMPOSER_FILE = __DIR__ . '/../composer.json';
-
-function createPhar(string $gitHash, string $pharName) : void {
-	if (file_exists(PHAR_FILE)) {
-		unlink(PHAR_FILE);
+/**
+ * @param string[] $includedPaths
+ * @param string[] $rootFiles     individual root-level files to add (e.g. plugin.yml)
+ * @param mixed[]  $metadata
+ * @phpstan-param array<string, mixed> $metadata
+ *
+ * @return \Generator|string[]
+ */
+function buildPhar(string $pharPath, string $basePath, array $includedPaths, array $rootFiles, array $metadata, string $stub, int $signatureAlgo = \Phar::SHA1, ?int $compression = null){
+	$basePath = rtrim(str_replace("/", DIRECTORY_SEPARATOR, $basePath), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+	$includedPaths = array_map(function(string $path) : string{
+		return rtrim(str_replace("/", DIRECTORY_SEPARATOR, $path), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+	}, $includedPaths);
+	yield "Creating output file $pharPath";
+	if(file_exists($pharPath)){
+		yield "Phar file already exists, overwriting...";
+		try{
+			\Phar::unlinkArchive($pharPath);
+		}catch(\PharException $e){
+			//unlinkArchive() doesn't like dodgy phars
+			unlink($pharPath);
+		}
 	}
 
-	try {
-		$phar = new Phar(PHAR_FILE);
-		$phar->startBuffering();
+	yield "Adding files...";
 
-		$phar->setStub($phar->createDefaultStub('src/saru/' . strtolower($pharName) . '/' . ucfirst($pharName) . '.php'));
+	$start = microtime(true);
+	$phar = new \Phar($pharPath);
+	$phar->setMetadata($metadata);
+	$phar->setStub($stub);
+	$phar->setSignatureAlgorithm($signatureAlgo);
+	$phar->startBuffering();
 
-		addFilesToPhar($phar, SRC_DIR, 'src/');
-		if (is_dir(RESOURCES_DIR)) {
-			addFilesToPhar($phar, RESOURCES_DIR, 'resources/');
+	//If paths contain any of these, they will be excluded
+	$excludedSubstrings = preg_quote_array([
+		realpath($pharPath), //don't add the phar to itself
+	], '/');
+
+	$folderPatterns = preg_quote_array([
+		DIRECTORY_SEPARATOR . 'tests' . DIRECTORY_SEPARATOR,
+		DIRECTORY_SEPARATOR . '.' //"Hidden" files, git dirs etc
+	], '/');
+
+	//Only exclude these within the basedir, otherwise the project won't get built if it itself is in a directory that matches these patterns
+	$basePattern = preg_quote(rtrim($basePath, DIRECTORY_SEPARATOR), '/');
+	foreach($folderPatterns as $p){
+		$excludedSubstrings[] = $basePattern . '.*' . $p;
+	}
+
+	$regex = sprintf('/^(?!.*(%s))^%s(%s).*/i',
+		 implode('|', $excludedSubstrings), //String may not contain any of these substrings
+		 preg_quote($basePath, '/'), //String must start with this path...
+		 implode('|', preg_quote_array($includedPaths, '/')) //... and must be followed by one of these relative paths, if any were specified. If none, this will produce a null capturing group which will allow anything.
+	);
+
+	$directory = new \RecursiveDirectoryIterator($basePath, \FilesystemIterator::SKIP_DOTS | \FilesystemIterator::FOLLOW_SYMLINKS | \FilesystemIterator::CURRENT_AS_PATHNAME); //can't use fileinfo because of symlinks
+	$iterator = new \RecursiveIteratorIterator($directory);
+	$regexIterator = new \RegexIterator($iterator, $regex);
+
+	$count = count($phar->buildFromIterator($regexIterator, $basePath));
+	yield "Added $count files";
+
+	//Add individual root-level files
+	foreach($rootFiles as $file){
+		$fullPath = $basePath . $file;
+		if(file_exists($fullPath)){
+			$phar->addFile($fullPath, $file);
+			yield "Added root file: $file";
 		}
-		addFileToPhar($phar, PLUGIN_FILE, 'plugin.yml');
-		addFileToPhar($phar, COMPOSER_FILE, 'composer.json');
+	}
 
-		$phar->setMetadata([
-			'git_hash'   => $gitHash,
-			'build_date' => date('Y-m-d H:i:s'),
-		]);
+	if($compression !== null){
+		yield "Compressing files...";
+		$phar->compressFiles($compression);
+		yield "Finished compression";
+	}
+	$phar->stopBuffering();
 
-		$phar->stopBuffering();
-		echo "Created " . PHAR_FILE . "\n";
-	} catch (Exception $e) {
-		fwrite(STDERR, "Failed: " . $e->getMessage() . "\n");
+	yield "Done in " . round(microtime(true) - $start, 3) . "s";
+}
+
+function main() : void{
+	if(ini_get("phar.readonly") === "1"){
+		echo "Set phar.readonly to 0 with -dphar.readonly=0" . PHP_EOL;
 		exit(1);
 	}
-}
 
-function addFilesToPhar(Phar $phar, string $directory, string $prefix = '') : void {
-	if (!is_dir($directory)) return;
-
-	$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory));
-	foreach ($it as $file) {
-		if ($file->isFile()) {
-			$phar->addFile($file->getPathname(), $prefix . str_replace($directory . '/', '', $file->getPathname()));
+	$opts = getopt("", ["out:", "git:", "build:"]);
+	if(isset($opts["git"])){
+		$gitHash = $opts["git"];
+	}else{
+		exec('git rev-parse HEAD 2>/dev/null', $output, $exitCode);
+		$gitHash = $exitCode === 0 ? trim($output[0]) : 'unknown';
+		echo "Git hash detected as $gitHash" . PHP_EOL;
+	}
+	if(isset($opts["build"])){
+		$build = (int) $opts["build"];
+	}else{
+		$build = 0;
+	}
+	if(isset($opts["out"])){
+		if(!is_string($opts["out"])){
+			echo "--out cannot be specified multiple times" . PHP_EOL;
+			exit(1);
 		}
+		$pharPath = $opts["out"];
+	}else{
+		$pharPath = getcwd() . DIRECTORY_SEPARATOR . "lobby.phar";
+	}
+
+	$stubContent = file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'make-phar-stub.php');
+	if($stubContent === false){
+		echo "Failed to read stub file" . PHP_EOL;
+		exit(1);
+	}
+
+	foreach(buildPhar(
+		$pharPath,
+		dirname(__DIR__) . DIRECTORY_SEPARATOR,
+		['src', 'vendor'],
+		['plugin.yml', 'composer.json'],
+		[
+			'git' => $gitHash,
+			'build' => $build
+		],
+		$stubContent . "\n__HALT_COMPILER();",
+		\Phar::SHA1,
+		\Phar::GZ
+	) as $line){
+		echo $line . PHP_EOL;
 	}
 }
 
-function addFileToPhar(Phar $phar, string $filePath, string $pharPath) : void {
-	if (file_exists($filePath)) {
-		$phar->addFile($filePath, $pharPath);
-	}
-}
-
-createPhar($gitHash, $pharName);
+main();

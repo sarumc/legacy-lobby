@@ -20,7 +20,7 @@ jobs:
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
       - name: Build PHAR
-        run: php -dphar.readonly=0 build/make-phar.php lobby ${{ github.sha }}
+        run: php -dphar.readonly=0 build/make-phar.php --out ${{ github.workspace }}/lobby.phar --git ${{ github.sha }} --build ${{ github.run_number }}
 
       - name: Verify artifacts
         run: |
@@ -36,6 +36,7 @@ jobs:
             ${{ github.repository }} \
             ${{ github.run_number }} \
             ${{ github.run_id }} \
+            lobby \
             > build_info.json
 
       - name: Doxygen
