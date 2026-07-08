@@ -43,16 +43,8 @@ class Settings extends Item
 
             match ((int) $data) {
                 0 => $p->setLang($p->getLang() === 'fr' ? 'en' : 'fr'),
-                1 => $provider->executeChange('player.settings.set', [
-                    'player_id' => (int) $playerId,
-                    'key' => 'toggle_pm',
-                    'value' => 'toggle',
-                ]),
-                2 => $provider->executeChange('player.settings.set', [
-                    'player_id' => (int) $playerId,
-                    'key' => 'toggle_scoreboard',
-                    'value' => 'toggle',
-                ]),
+                1 => $provider->setSetting((int) $playerId, 'toggle_pm', 'toggle'),
+                2 => $provider->setSetting((int) $playerId, 'toggle_scoreboard', 'toggle'),
             };
 
             $p->sendLocalizedMessage('SETTINGS_UPDATE');

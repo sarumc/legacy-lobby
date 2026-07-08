@@ -38,8 +38,7 @@ class Statistics extends Item
             return parent::onClickAir($player, $directionVector, $returnedItems);
         }
 
-        $summary = $provider->executeSelect('player.select.summary', ['player_id' => (int) $playerId]);
-        $data = $summary[0] ?? [];
+        $data = $provider->getPlayerSummary((int) $playerId) ?? [];
 
         $rank    = $player->getRank()->getDisplayName();
         $bananas = $player->getBananas();
