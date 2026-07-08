@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace saru\lobby\item\custom;
 
-use Minestrate\Models\ServerState;
 use pocketmine\item\Compass;
 use pocketmine\item\ItemIdentifier;
 use pocketmine\item\ItemTypeIds;
@@ -12,10 +11,10 @@ use pocketmine\item\ItemUseResult;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
 use pocketmine\utils\TextFormat;
+use saru\core\orchestrator\models\ServerState;
 use saru\core\database\Database;
 use saru\core\player\CustomPlayer;
 use saru\lobby\utils\SimpleLobbyForm;
-
 use function count;
 
 class GameSelector extends Compass

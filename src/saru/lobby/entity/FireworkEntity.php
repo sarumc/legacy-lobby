@@ -22,6 +22,16 @@ class FireworkEntity extends Entity
         return new EntitySizeInfo(0.25, 0.25);
     }
 
+    protected function getInitialDragMultiplier(): float
+    {
+        return 0.02;
+    }
+
+    protected function getInitialGravity(): float
+    {
+        return 0.04;
+    }
+
     public function __construct(Location $location, ?Entity $shootingEntity, ?CompoundTag $nbt = null)
     {
         parent::__construct($location, $nbt);
